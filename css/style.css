@@ -177,6 +177,22 @@ body {
 .analysis .lab { font-weight: 700; color: var(--green); margin-right: 4px; }
 .analysis.en { color: var(--muted); font-size: 12.5px; }
 
+.article-insight {
+  margin-top: 24px; background: var(--green-light);
+  border: 1px solid #c4e0da; border-radius: 14px; padding: 14px;
+}
+.insight-title {
+  font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 10px;
+}
+.insight-row { display: flex; gap: 10px; }
+.insight-row + .insight-row { margin-top: 10px; }
+.insight-label {
+  flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #fff;
+  background: var(--green); border-radius: 6px; padding: 2px 9px;
+  height: fit-content;
+}
+.insight-text { font-size: 13.5px; color: #2c3a37; line-height: 1.65; }
+
 .detail-actions { margin-top: 26px; padding-bottom: 10px; }
 .mark-read-btn {
   width: 100%; border: 1.5px solid var(--green); background: var(--green);

@@ -151,6 +151,13 @@ function showDetail(r) {
     </div>`;
   }).join("");
 
+  const summaryHtml = (r.summary || r.attitude) ? `
+    <div class="article-insight">
+      <div class="insight-title">📖 文章解读</div>
+      ${r.summary ? `<div class="insight-row"><span class="insight-label">主要内容</span><div class="insight-text">${esc(r.summary)}</div></div>` : ""}
+      ${r.attitude ? `<div class="insight-row"><span class="insight-label">作者态度</span><div class="insight-text">${esc(r.attitude)}</div></div>` : ""}
+    </div>` : "";
+
   const done = readSet.has(r.id);
   $("detailView").innerHTML = `
     <div class="detail-head">
@@ -159,6 +166,7 @@ function showDetail(r) {
     </div>
     <div class="section-label">文章（答案句已标黄，点开看题目中文）</div>
     ${sentencesHtml}
+    ${summaryHtml}
     <div class="detail-actions">
       <button id="markReadBtn" class="mark-read-btn${done ? " is-done" : ""}">
         ${done ? "✓ 已读完（点此取消标记）" : "标记为已读完"}
