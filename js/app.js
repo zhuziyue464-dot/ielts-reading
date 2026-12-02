@@ -1,6 +1,8 @@
 /* 雅思阅读精修库 PWA */
 let DATA = null;
 let state = { part: "all", q: "" };
+let sprintState = { part: "all", q: "" };
+let viewMode = "read";
 
 /* 已读进度，持久化到本机 localStorage */
 const STORE_KEY = "ielts_read_ids_v1";
@@ -28,6 +30,7 @@ async function boot() {
     if (!r.ok) throw new Error("HTTP " + r.status);
     DATA = await r.json();
     buildFilters();
+    buildSprintFilters();
     bindEvents();
     renderList();
     if (location.hash) handleRoute();
@@ -58,13 +61,64 @@ function chip(val, label, active) {
   return `<button class="chip${active ? " active" : ""}" data-val="${esc(val)}">${esc(label)}</button>`;
 }
 
+function buildSprintFilters() {
+  const sf = $("sprintFilters");
+  sf.innerHTML = chip("all", "全部", true) +
+    ["Part 1", "Part 2", "Part 3"].map((p) => chip(p, p)).join("");
+  sf.querySelectorAll(".chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      sf.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      sprintState.part = c.dataset.val;
+      renderSprint();
+    });
+  });
+}
+
 function bindEvents() {
   $("searchInput").addEventListener("input", (e) => {
     state.q = e.target.value.trim().toLowerCase();
     renderList();
   });
+  $("sprintSearch").addEventListener("input", (e) => {
+    sprintState.q = e.target.value.trim().toLowerCase();
+    renderSprint();
+  });
+  $("modeRead").addEventListener("click", () => switchMode("read"));
+  $("modeSprint").addEventListener("click", () => switchMode("sprint"));
   $("backBtn").addEventListener("click", () => { location.hash = ""; });
   window.addEventListener("hashchange", handleRoute);
+
+  /* 冲刺卡片：折叠 + 已读，事件委托，避免重渲染丢失展开状态 */
+  $("sprintList").addEventListener("click", (e) => {
+    const card = e.target.closest(".sprint-card");
+    if (!card) return;
+    const act = e.target.closest("[data-act]");
+    if (!act) return;
+    if (act.dataset.act === "read") {
+      e.stopPropagation();
+      toggleRead(card.dataset.id);
+      updateSprintCard(card);
+      renderSprintProgress();
+      updateSprintCount();
+    } else if (act.dataset.act === "full") {
+      e.stopPropagation();
+      location.hash = "p/" + card.dataset.id;
+    } else if (act.dataset.act === "toggle") {
+      const body = card.querySelector(".sp-body");
+      const open = body.classList.toggle("hidden") === false;
+      card.classList.toggle("is-open", open);
+    }
+  });
+}
+
+function switchMode(mode) {
+  if (mode === viewMode) return;
+  viewMode = mode;
+  $("modeRead").classList.toggle("active", mode === "read");
+  $("modeSprint").classList.toggle("active", mode === "sprint");
+  if (location.hash) { location.hash = ""; return; }
+  showHome();
 }
 
 function filtered() {
@@ -112,6 +166,24 @@ function renderList() {
   });
 }
 
+/* ---------- 首页视图切换 ---------- */
+function showHome() {
+  $("detailView").classList.add("hidden");
+  $("backBtn").classList.add("hidden");
+  $("modeBar").classList.remove("hidden");
+  if (viewMode === "sprint") {
+    $("listView").classList.add("hidden");
+    $("sprintView").classList.remove("hidden");
+    $("pageTitle").textContent = "冲刺速览";
+    renderSprint();
+  } else {
+    $("sprintView").classList.add("hidden");
+    $("listView").classList.remove("hidden");
+    $("pageTitle").textContent = "雅思阅读精修库";
+    renderList();
+  }
+}
+
 /* ---------- 详情页 ---------- */
 function handleRoute() {
   const m = location.hash.match(/^#p\/(.+)$/);
@@ -119,15 +191,13 @@ function handleRoute() {
     const r = DATA.records.find((x) => x.id === m[1]);
     if (r) { showDetail(r); return; }
   }
-  $("detailView").classList.add("hidden");
-  $("listView").classList.remove("hidden");
-  $("backBtn").classList.add("hidden");
-  $("pageTitle").textContent = "雅思阅读精修库";
-  renderList();
+  showHome();
 }
 
 function showDetail(r) {
   $("listView").classList.add("hidden");
+  $("sprintView").classList.add("hidden");
+  $("modeBar").classList.add("hidden");
   $("backBtn").classList.remove("hidden");
   $("pageTitle").textContent = "文章详情";
 
@@ -191,6 +261,70 @@ function showDetail(r) {
     renderProgress();
   });
   window.scrollTo(0, 0);
+}
+
+/* ---------- 冲刺速览（独立板块） ---------- */
+function sprintFiltered() {
+  return DATA.records.filter((r) => {
+    if (sprintState.part !== "all" && r.part !== sprintState.part) return false;
+    if (sprintState.q && !(r.title.toLowerCase().includes(sprintState.q) ||
+      (r.titleZh || "").toLowerCase().includes(sprintState.q))) return false;
+    return true;
+  });
+}
+
+function renderSprintProgress() {
+  const total = DATA.records.length;
+  const read = DATA.records.reduce((n, r) => n + (readSet.has(r.id) ? 1 : 0), 0);
+  const pct = total ? Math.round((read / total) * 100) : 0;
+  $("spRead").textContent = read;
+  $("spTotal").textContent = total;
+  $("spLeft").textContent = total - read;
+  $("spProgressFill").style.width = (pct === 0 && read > 0 ? 2 : pct) + "%";
+}
+
+function updateSprintCount() {
+  const list = sprintFiltered();
+  const readN = list.reduce((n, r) => n + (readSet.has(r.id) ? 1 : 0), 0);
+  $("sprintCount").textContent =
+    `本部分 ${list.length} 篇，已读 ${readN} 篇，剩 ${list.length - readN} 篇`;
+}
+
+function renderSprint() {
+  renderSprintProgress();
+  const list = sprintFiltered();
+  updateSprintCount();
+  $("sprintList").innerHTML = list.map((r) => {
+    const done = readSet.has(r.id);
+    const points = r.points.map((p) =>
+      `<li class="sp-point"><span class="sp-q">Q${esc(p.q)}</span>${esc(p.t)}</li>`).join("");
+    return `<li class="sprint-card${done ? " is-done" : ""}" data-id="${esc(r.id)}">
+      <div class="sp-head" data-act="toggle">
+        <div class="sp-title">
+          <span class="sp-t">${esc(r.title)}</span>
+          <span class="sp-part">${esc(r.part)}</span>
+        </div>
+        <div class="sp-tz">${esc(r.titleZh || "")}</div>
+        <div class="sp-gist">🎯 ${esc(r.gist || "")}</div>
+        <span class="sp-chevron">▾</span>
+      </div>
+      <div class="sp-body hidden">
+        <ul class="sp-points">${points}</ul>
+        <button type="button" class="sp-full-btn" data-act="full">📖 查看完整中英对照文章</button>
+        <button type="button" class="sp-read-btn${done ? " is-done" : ""}" data-act="read">
+          ${done ? "✓ 已读完（点此取消）" : "标记已读完"}
+        </button>
+      </div>
+    </li>`;
+  }).join("");
+}
+
+function updateSprintCard(card) {
+  const done = readSet.has(card.dataset.id);
+  card.classList.toggle("is-done", done);
+  const btn = card.querySelector(".sp-read-btn");
+  btn.classList.toggle("is-done", done);
+  btn.textContent = done ? "✓ 已读完（点此取消）" : "标记已读完";
 }
 
 boot();

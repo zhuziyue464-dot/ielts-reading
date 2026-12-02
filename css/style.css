@@ -209,3 +209,69 @@ body {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   color: var(--muted); background: var(--bg); z-index: 50;
 }
+
+/* ===== 模式切换：精读 / 冲刺 ===== */
+.mode-bar {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: #dfe8e5; border-radius: 12px; padding: 4px;
+  margin: 10px 14px 0; max-width: 732px;
+}
+.mode-tab {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 14px; font-weight: 700; padding: 9px 6px;
+  border-radius: 9px; cursor: pointer;
+}
+.mode-tab.active {
+  background: #fff; color: var(--green); box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}
+
+/* ===== 冲刺速览卡片 ===== */
+.sprint-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sprint-card {
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--green);
+  border-radius: 14px; overflow: hidden;
+}
+.sprint-card.is-done { background: #f5f7f6; border-left-color: #c3ccc9; }
+.sprint-card.is-done .sp-t { color: var(--muted); }
+.sprint-card.is-done .sp-gist { background: #eef0e6; color: var(--muted); }
+
+.sp-head { position: relative; padding: 13px 34px 13px 13px; cursor: pointer; }
+.sp-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 3px; }
+.sp-t { font-weight: 700; font-size: 15px; }
+.sp-part {
+  font-size: 10.5px; font-weight: 700; color: #b0651a; background: #fdeede;
+  border-radius: 5px; padding: 1px 7px;
+}
+.sp-tz { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.sp-gist {
+  background: var(--yellow); border-radius: 9px; padding: 8px 10px;
+  font-size: 13px; color: #5c4d10; line-height: 1.55;
+}
+.sp-chevron {
+  position: absolute; right: 12px; top: 14px; color: var(--muted);
+  font-size: 16px; transition: transform .2s;
+}
+.sprint-card.is-open .sp-chevron { transform: rotate(180deg); }
+
+.sp-body { padding: 0 13px 13px; }
+.sp-points {
+  list-style: none; margin: 4px 0 12px; padding: 10px 0 0;
+  border-top: 1px dashed var(--line); display: grid; gap: 7px;
+}
+.sp-point { font-size: 13px; line-height: 1.5; color: #2c3a37; display: flex; gap: 8px; }
+.sp-q {
+  flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #fff; background: var(--green);
+  border-radius: 5px; padding: 1px 7px; height: fit-content; margin-top: 1px;
+}
+.sp-full-btn {
+  width: 100%; border: none; background: var(--bg); color: var(--green);
+  font-size: 13px; font-weight: 700; padding: 10px; border-radius: 10px;
+  cursor: pointer; margin-bottom: 8px;
+}
+.sp-full-btn:active { transform: scale(.98); }
+.sp-read-btn {
+  width: 100%; border: 1.5px solid var(--green); background: var(--green); color: #fff;
+  font-size: 14.5px; font-weight: 700; padding: 11px; border-radius: 11px; cursor: pointer;
+}
+.sp-read-btn:active { transform: scale(.98); }
+.sp-read-btn.is-done { background: var(--green-light); color: var(--green); }
