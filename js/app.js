@@ -3,7 +3,7 @@ let DATA = null;
 let state = { part: "all", q: "" };
 let sprintState = { part: "all", q: "" };
 let viewMode = "read";
-const DATA_VERSION = "20261202a";
+const DATA_VERSION = "20261202b";
 
 /* 已读进度，持久化到本机 localStorage */
 const STORE_KEY = "ielts_read_ids_v1";
@@ -25,11 +25,28 @@ const esc = (s) => String(s == null ? "" : s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;");
 
+async function fetchJSON(url, tries) {
+  let lastErr = null;
+  for (let i = 0; i < tries; i++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const r = await fetch(url + sep + "_r=" + i + "_" + Date.now(), { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("加载超时");
+}
+
 async function boot() {
   try {
-    const r = await fetch("data/app_data.json?v=" + DATA_VERSION);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    DATA = await r.json();
+    DATA = await fetchJSON("data/app_data.json?v=" + DATA_VERSION, 3);
     buildFilters();
     buildSprintFilters();
     bindEvents();
