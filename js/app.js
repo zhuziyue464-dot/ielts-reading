@@ -3,6 +3,7 @@ let DATA = null;
 let state = { part: "all", q: "" };
 let sprintState = { part: "all", q: "" };
 let viewMode = "read";
+const DATA_VERSION = "20261202a";
 
 /* 已读进度，持久化到本机 localStorage */
 const STORE_KEY = "ielts_read_ids_v1";
@@ -26,7 +27,7 @@ const esc = (s) => String(s == null ? "" : s)
 
 async function boot() {
   try {
-    const r = await fetch("data/app_data.json", { cache: "no-cache" });
+    const r = await fetch("data/app_data.json?v=" + DATA_VERSION);
     if (!r.ok) throw new Error("HTTP " + r.status);
     DATA = await r.json();
     buildFilters();
