@@ -1,9 +1,9 @@
 /* 雅思阅读精修库 PWA */
 let DATA = null;
 let state = { part: "all", q: "" };
-let sprintState = { part: "all", q: "" };
+let sprintState = { part: "all", q: "", onlyUnread: true };
 let viewMode = "read";
-const DATA_VERSION = "20261202b";
+const DATA_VERSION = "20261203";
 
 /* 已读进度，持久化到本机 localStorage */
 const STORE_KEY = "ielts_read_ids_v1";
@@ -102,6 +102,10 @@ function bindEvents() {
     sprintState.q = e.target.value.trim().toLowerCase();
     renderSprint();
   });
+  $("sprintUnreadToggle").addEventListener("click", () => {
+    sprintState.onlyUnread = !sprintState.onlyUnread;
+    renderSprint();
+  });
   $("modeRead").addEventListener("click", () => switchMode("read"));
   $("modeSprint").addEventListener("click", () => switchMode("sprint"));
   $("backBtn").addEventListener("click", () => { location.hash = ""; });
@@ -115,10 +119,21 @@ function bindEvents() {
     if (!act) return;
     if (act.dataset.act === "read") {
       e.stopPropagation();
+      const wasRead = readSet.has(card.dataset.id);
       toggleRead(card.dataset.id);
-      updateSprintCard(card);
-      renderSprintProgress();
-      updateSprintCount();
+      if (!wasRead && sprintState.onlyUnread) {
+        card.remove();
+        renderSprintProgress();
+        updateSprintCount();
+        if (!document.querySelectorAll("#sprintList .sprint-card").length) {
+          $("sprintList").innerHTML =
+            `<li class="sp-empty">🎉 这一部分已经全部读完啦</li>`;
+        }
+      } else {
+        updateSprintCard(card);
+        renderSprintProgress();
+        updateSprintCount();
+      }
     } else if (act.dataset.act === "full") {
       e.stopPropagation();
       location.hash = "p/" + card.dataset.id;
@@ -285,6 +300,7 @@ function showDetail(r) {
 function sprintFiltered() {
   return DATA.records.filter((r) => {
     if (sprintState.part !== "all" && r.part !== sprintState.part) return false;
+    if (sprintState.onlyUnread && readSet.has(r.id)) return false;
     if (sprintState.q && !(r.title.toLowerCase().includes(sprintState.q) ||
       (r.titleZh || "").toLowerCase().includes(sprintState.q))) return false;
     return true;
@@ -303,15 +319,32 @@ function renderSprintProgress() {
 
 function updateSprintCount() {
   const list = sprintFiltered();
-  const readN = list.reduce((n, r) => n + (readSet.has(r.id) ? 1 : 0), 0);
-  $("sprintCount").textContent =
-    `本部分 ${list.length} 篇，已读 ${readN} 篇，剩 ${list.length - readN} 篇`;
+  if (sprintState.onlyUnread) {
+    $("sprintCount").textContent = `本部分还剩 ${list.length} 篇未读`;
+  } else {
+    const readN = list.reduce((n, r) => n + (readSet.has(r.id) ? 1 : 0), 0);
+    $("sprintCount").textContent =
+      `本部分 ${list.length} 篇，已读 ${readN} 篇，剩 ${list.length - readN} 篇`;
+  }
+}
+
+function updateUnreadToggle() {
+  const btn = $("sprintUnreadToggle");
+  if (!btn) return;
+  btn.classList.toggle("active", sprintState.onlyUnread);
+  btn.textContent = sprintState.onlyUnread ? "✅ 只看未读" : "显示全部";
 }
 
 function renderSprint() {
   renderSprintProgress();
+  updateUnreadToggle();
   const list = sprintFiltered();
   updateSprintCount();
+  if (!list.length) {
+    $("sprintList").innerHTML =
+      `<li class="sp-empty">🎉 ${sprintState.onlyUnread ? "这一部分已经全部读完啦" : "没有匹配的文章"}</li>`;
+    return;
+  }
   $("sprintList").innerHTML = list.map((r) => {
     const done = readSet.has(r.id);
     const points = r.points.map((p) =>

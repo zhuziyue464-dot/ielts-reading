@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
 
-  <link rel="stylesheet" href="css/style.css?v=20261202b" />
+  <link rel="stylesheet" href="css/style.css?v=20261203" />
 </head>
 <body>
   <div id="app">
@@ -55,7 +55,10 @@
       <div class="search-wrap">
         <input id="sprintSearch" type="search" placeholder="搜索文章标题…" autocomplete="off" />
       </div>
-      <div class="filters" id="sprintFilters"></div>
+      <div class="sprint-filter-bar">
+        <div class="filters" id="sprintFilters"></div>
+        <button type="button" id="sprintUnreadToggle" class="sp-unread-toggle">✅ 只看未读</button>
+      </div>
       <div class="progress-panel sprint-progress">
         <div class="pp-top">
           <span class="pp-label">⚡ 冲刺进度</span>
@@ -72,6 +75,6 @@
 
     <div id="loading" class="loading">加载中…</div>
   </div>
-  <script src="js/app.js?v=20261202b"></script>
+  <script src="js/app.js?v=20261203"></script>
 </body>
 </html>
