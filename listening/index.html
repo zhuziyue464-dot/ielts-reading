@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#165c6b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23165c6b'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23e8833a' font-family='sans-serif'%3E%E2%9C%8D%3C/text%3E%3C/svg%3E">
+  <title>雅思听力冲刺 · Part1/Part4 答案词 + 地图</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <h1>雅思听力冲刺 · 答案词速记</h1>
+      <p>Part 1 / Part 4 中高频题干 + 答案词，中文场景串故事；地图题先背方位词库</p>
+      <div class="progress-wrap">
+        <div class="progress-bar"><i id="progressBar" style="width:0%"></i></div>
+        <div class="progress-text">
+          <span id="progressDone">0 / 70 篇</span>
+          <span id="progressPct">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="p1">Part 1<span class="cnt">25 篇 · 场景填空</span></button>
+      <button class="tab" data-tab="p4">Part 4<span class="cnt">30 篇 · 讲座笔记</span></button>
+      <button class="tab" data-tab="map">地图题<span class="cnt">15 篇 · 方位定位</span></button>
+    </nav>
+
+    <div class="toolbar" style="padding:12px 12px 0">
+      <input class="search" id="searchInput" type="search" placeholder="搜标题 / 场景，如 租房、动物、橡胶">
+      <button class="btn" id="toggleRead" type="button">显示全部</button>
+    </div>
+
+    <div class="panel active" id="panel-p1"></div>
+    <div class="panel" id="panel-p4"></div>
+    <div class="panel" id="panel-map"></div>
+  </div>
+
+  <script src="listening_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
