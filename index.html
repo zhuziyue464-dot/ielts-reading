@@ -26,10 +26,11 @@
       <h1 id="pageTitle">雅思阅读精修库</h1>
     </header>
 
-    <!-- 模式切换：精读 / 冲刺速览 -->
-    <div id="modeBar" class="mode-bar">
-      <button id="modeRead" class="mode-tab active" type="button">📚 精读模式</button>
-      <button id="modeSprint" class="mode-tab" type="button">⚡ 冲刺速览</button>
+    <!-- 模式切换：精读 / 冲刺速览 / 高频题 -->
+    <div id="modeBar" class="mode-bar three">
+      <button id="modeRead" class="mode-tab active" type="button">📚 精读</button>
+      <button id="modeSprint" class="mode-tab" type="button">⚡ 速览</button>
+      <button id="modeHigh" class="mode-tab" type="button">🔥 高频题</button>
     </div>
 
     <!-- 首页：列表 -->
@@ -70,11 +71,32 @@
       <ul id="sprintList" class="sprint-list"></ul>
     </section>
 
+    <!-- 高频题汇总（独立板块） -->
+    <section id="highView" class="view hidden">
+      <div class="search-wrap">
+        <input id="highSearch" type="search" placeholder="搜索高频文章标题…" autocomplete="off" />
+      </div>
+      <div class="filters" id="highAlbumFilters"></div>
+      <div class="progress-panel high-progress">
+        <div class="pp-top">
+          <span class="pp-label">🔥 高频进度</span>
+          <span class="pp-num">已读 <b id="hfRead">0</b> / <span id="hfTotal">0</span> 篇 · <span id="hfPct">0%</span></span>
+        </div>
+        <div class="pp-bar"><div class="pp-fill" id="hfProgressFill"></div></div>
+      </div>
+      <div class="count-line">
+        <span id="highCount">共 0 篇</span>
+        <button type="button" id="highUnreadToggle" class="sp-unread-toggle">只看未读</button>
+      </div>
+      <ul id="highList" class="sprint-list"></ul>
+    </section>
+
     <!-- 详情页 -->
     <section id="detailView" class="view hidden"></section>
 
     <div id="loading" class="loading">加载中…</div>
   </div>
-  <script src="js/app.js?v=20261203"></script>
+  <script src="js/freq_data.js?v=20261207"></script>
+  <script src="js/app.js?v=20261207"></script>
 </body>
 </html>

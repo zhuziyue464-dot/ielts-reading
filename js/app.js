@@ -2,8 +2,21 @@
 let DATA = null;
 let state = { part: "all", q: "" };
 let sprintState = { part: "all", q: "", onlyUnread: true };
+let highState = { album: "all", q: "", onlyUnread: false };
 let viewMode = "read";
 const DATA_VERSION = "20261203";
+
+const recById = (id) => DATA.records.find((r) => r.id === id);
+
+/* 高频文章：属于任一高频专辑（去重） */
+function highIdAll() {
+  return Object.keys(window.FREQ.unitAlbums).filter((uid) =>
+    window.FREQ.unitAlbums[uid].some((a) =>
+      window.FREQ.highAlbumIds.includes(a)));
+}
+function albumShort(aid) {
+  return String(window.FREQ.albums[aid] || aid).replace("Z家阅读", "");
+}
 
 /* 已读进度，持久化到本机 localStorage */
 const STORE_KEY = "ielts_read_ids_v1";
@@ -49,6 +62,7 @@ async function boot() {
     DATA = await fetchJSON("data/app_data.json?v=" + DATA_VERSION, 3);
     buildFilters();
     buildSprintFilters();
+    buildHighFilters();
     bindEvents();
     renderList();
     if (location.hash) handleRoute();
@@ -93,6 +107,20 @@ function buildSprintFilters() {
   });
 }
 
+function buildHighFilters() {
+  const hf = $("highAlbumFilters");
+  hf.innerHTML = chip("all", "全部高频", true) +
+    window.FREQ.highAlbumIds.map((aid) => chip(aid, albumShort(aid))).join("");
+  hf.querySelectorAll(".chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      hf.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      highState.album = c.dataset.val;
+      renderHigh();
+    });
+  });
+}
+
 function bindEvents() {
   $("searchInput").addEventListener("input", (e) => {
     state.q = e.target.value.trim().toLowerCase();
@@ -106,8 +134,17 @@ function bindEvents() {
     sprintState.onlyUnread = !sprintState.onlyUnread;
     renderSprint();
   });
+  $("highSearch").addEventListener("input", (e) => {
+    highState.q = e.target.value.trim().toLowerCase();
+    renderHigh();
+  });
+  $("highUnreadToggle").addEventListener("click", () => {
+    highState.onlyUnread = !highState.onlyUnread;
+    renderHigh();
+  });
   $("modeRead").addEventListener("click", () => switchMode("read"));
   $("modeSprint").addEventListener("click", () => switchMode("sprint"));
+  $("modeHigh").addEventListener("click", () => switchMode("high"));
   $("backBtn").addEventListener("click", () => { location.hash = ""; });
   window.addEventListener("hashchange", handleRoute);
 
@@ -143,6 +180,38 @@ function bindEvents() {
       card.classList.toggle("is-open", open);
     }
   });
+
+  /* 高频卡片：进详情 / 看要点 / 已读，事件委托 */
+  $("highList").addEventListener("click", (e) => {
+    const card = e.target.closest(".hf-card");
+    if (!card) return;
+    const act = e.target.closest("[data-act]");
+    if (!act) return;
+    if (act.dataset.act === "full") {
+      location.hash = "p/" + card.dataset.id;
+    } else if (act.dataset.act === "points") {
+      const box = card.querySelector(".hf-points");
+      const open = box.classList.toggle("hidden") === false;
+      act.textContent = open ? "收起要点 ▴" : "查看要点 ▾";
+    } else if (act.dataset.act === "read") {
+      e.stopPropagation();
+      const wasRead = readSet.has(card.dataset.id);
+      toggleRead(card.dataset.id);
+      if (!wasRead && highState.onlyUnread) {
+        card.remove();
+        renderHighProgress();
+        updateHighCount();
+        if (!document.querySelectorAll("#highList .hf-card").length) {
+          $("highList").innerHTML =
+            `<li class="sp-empty">🎉 这一部分高频题已经全部读完啦</li>`;
+        }
+      } else {
+        updateHighCard(card);
+        renderHighProgress();
+        updateHighCount();
+      }
+    }
+  });
 }
 
 function switchMode(mode) {
@@ -150,6 +219,7 @@ function switchMode(mode) {
   viewMode = mode;
   $("modeRead").classList.toggle("active", mode === "read");
   $("modeSprint").classList.toggle("active", mode === "sprint");
+  $("modeHigh").classList.toggle("active", mode === "high");
   if (location.hash) { location.hash = ""; return; }
   showHome();
 }
@@ -204,13 +274,18 @@ function showHome() {
   $("detailView").classList.add("hidden");
   $("backBtn").classList.add("hidden");
   $("modeBar").classList.remove("hidden");
+  $("listView").classList.add("hidden");
+  $("sprintView").classList.add("hidden");
+  $("highView").classList.add("hidden");
   if (viewMode === "sprint") {
-    $("listView").classList.add("hidden");
     $("sprintView").classList.remove("hidden");
     $("pageTitle").textContent = "冲刺速览";
     renderSprint();
+  } else if (viewMode === "high") {
+    $("highView").classList.remove("hidden");
+    $("pageTitle").textContent = "高频题汇总";
+    renderHigh();
   } else {
-    $("sprintView").classList.add("hidden");
     $("listView").classList.remove("hidden");
     $("pageTitle").textContent = "雅思阅读精修库";
     renderList();
@@ -230,6 +305,7 @@ function handleRoute() {
 function showDetail(r) {
   $("listView").classList.add("hidden");
   $("sprintView").classList.add("hidden");
+  $("highView").classList.add("hidden");
   $("modeBar").classList.add("hidden");
   $("backBtn").classList.remove("hidden");
   $("pageTitle").textContent = "文章详情";
@@ -292,6 +368,7 @@ function showDetail(r) {
     btn.classList.toggle("is-done", nowDone);
     btn.textContent = nowDone ? "✓ 已读完（点此取消标记）" : "标记为已读完";
     renderProgress();
+    renderHighProgress();
   });
   window.scrollTo(0, 0);
 }
@@ -376,6 +453,87 @@ function updateSprintCard(card) {
   const btn = card.querySelector(".sp-read-btn");
   btn.classList.toggle("is-done", done);
   btn.textContent = done ? "✓ 已读完（点此取消）" : "标记已读完";
+}
+
+/* ---------- 高频题汇总（独立板块） ---------- */
+function highFiltered() {
+  return highIdAll()
+    .filter((uid) => {
+      const r = recById(uid);
+      if (!r) return false;
+      const alids = window.FREQ.unitAlbums[uid];
+      if (highState.album !== "all" && !alids.includes(highState.album)) return false;
+      if (highState.onlyUnread && readSet.has(uid)) return false;
+      if (highState.q && !(r.title.toLowerCase().includes(highState.q) ||
+        (r.titleZh || "").toLowerCase().includes(highState.q))) return false;
+      return true;
+    })
+    .map(recById);
+}
+
+function renderHighProgress() {
+  const all = highIdAll();
+  const read = all.filter((id) => readSet.has(id)).length;
+  const pct = all.length ? Math.round((read / all.length) * 100) : 0;
+  $("hfRead").textContent = read;
+  $("hfTotal").textContent = all.length;
+  $("hfPct").textContent = pct + "%";
+  $("hfProgressFill").style.width = (pct === 0 && read > 0 ? 2 : pct) + "%";
+}
+
+function updateHighCount() {
+  const list = highFiltered();
+  const readN = list.filter((r) => readSet.has(r.id)).length;
+  $("highCount").textContent =
+    `本部分 ${list.length} 篇，已读 ${readN} 篇，剩 ${list.length - readN} 篇`;
+  const btn = $("highUnreadToggle");
+  btn.classList.toggle("active", highState.onlyUnread);
+  btn.textContent = highState.onlyUnread ? "✅ 只看未读" : "只看未读";
+}
+
+function updateHighCard(card) {
+  const done = readSet.has(card.dataset.id);
+  card.classList.toggle("is-done", done);
+  const btn = card.querySelector(".hf-read");
+  btn.classList.toggle("is-done", done);
+  btn.textContent = done ? "✓ 已读（点此取消）" : "标记已读";
+}
+
+function renderHigh() {
+  renderHighProgress();
+  const list = highFiltered();
+  updateHighCount();
+  if (!list.length) {
+    $("highList").innerHTML =
+      `<li class="sp-empty">🎉 ${highState.onlyUnread ? "这一部分高频题已经全部读完啦" : "没有匹配的文章"}</li>`;
+    return;
+  }
+  $("highList").innerHTML = list.map((r) => {
+    const done = readSet.has(r.id);
+    const points = r.points.map((p) =>
+      `<li class="sp-point"><span class="sp-q">Q${esc(p.q)}</span>${esc(p.t)}</li>`).join("");
+    const tags = window.FREQ.unitAlbums[r.id]
+      .filter((a) => window.FREQ.highAlbumIds.includes(a))
+      .map((a) => `<span class="hf-tag">${esc(albumShort(a))}</span>`).join("");
+    return `<li class="sprint-card hf-card${done ? " is-done" : ""}" data-id="${esc(r.id)}">
+      <div class="hf-main" data-act="full">
+        <div class="sp-title">
+          <span class="sp-t">${esc(r.title)}</span>
+          <span class="sp-part">${esc(r.part)}</span>
+        </div>
+        <div class="sp-tz">${esc(r.titleZh || "")}</div>
+        <div class="sp-gist">🎯 ${esc(r.gist || "")}</div>
+        <div class="hf-tags">${tags}</div>
+      </div>
+      <div class="hf-points hidden"><ul class="sp-points">${points}</ul></div>
+      <div class="hf-actions">
+        <button type="button" class="hf-points-btn" data-act="points">查看要点 ▾</button>
+        <button type="button" class="hf-read${done ? " is-done" : ""}" data-act="read">
+          ${done ? "✓ 已读（点此取消）" : "标记已读"}
+        </button>
+      </div>
+    </li>`;
+  }).join("");
 }
 
 boot();

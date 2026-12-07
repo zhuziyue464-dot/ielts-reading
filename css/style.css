@@ -287,3 +287,55 @@ body {
 }
 .sp-read-btn:active { transform: scale(.98); }
 .sp-read-btn.is-done { background: var(--green-light); color: var(--green); }
+
+/* ===== 高频题汇总模块 ===== */
+.mode-bar.three { grid-template-columns: 1fr 1fr 1fr; }
+.mode-bar.three .mode-tab { font-size: 13.5px; padding: 9px 3px; }
+
+#highView .count-line {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+#highView .sp-unread-toggle { padding: 6px 12px; }
+
+.hf-card {
+  --hf: #e8833a; --hf-dark: #c96a22; --hf-light: #fdeee2;
+  border-left-color: var(--hf);
+}
+.hf-card.is-done { border-left-color: #c9b8a8; }
+.hf-card.is-done .sp-t { color: var(--muted); }
+.hf-card.is-done .sp-gist { background: #f1ede7; color: var(--muted); }
+
+.hf-main { padding: 13px 13px 11px; cursor: pointer; }
+.hf-main:active { background: #fcf6f0; }
+.hf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.hf-tag {
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--hf);
+  border-radius: 999px; padding: 2px 10px;
+}
+
+.hf-points { padding: 0 13px; }
+.hf-points .sp-points {
+  margin: 0 0 10px; padding: 10px 0 0;
+  border-top: 1px dashed var(--line);
+}
+
+.hf-actions {
+  display: flex; gap: 8px; padding: 0 13px 13px;
+}
+.hf-points-btn {
+  flex: none; border: 1.5px solid var(--hf); background: #fff; color: var(--hf-dark);
+  font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: 11px; cursor: pointer;
+}
+.hf-read {
+  flex: 1; border: 1.5px solid var(--hf); background: var(--hf); color: #fff;
+  font-size: 14px; font-weight: 700; padding: 10px; border-radius: 11px; cursor: pointer;
+}
+.hf-points-btn:active, .hf-read:active { transform: scale(.98); }
+.hf-read.is-done { background: var(--hf-light); color: var(--hf-dark); }
+
+.high-progress .pp-label, .high-progress .pp-num b { color: var(--hf-dark); }
+.high-progress .pp-bar { background: var(--hf-light); }
+.high-progress .pp-fill {
+  background: linear-gradient(90deg, var(--hf-dark), var(--hf));
+}
